@@ -119,6 +119,29 @@ accepted and stored in the shape above: `download` as `drive`, `upload` as `expo
 the link's `turbosort`, and `{}` (no lane named) as Imports with its defaults. A lane may be sent
 under one of its two names only. Migration `d6e7f8a9b0c1` rewrote links saved that way.
 
+## Live Work (FioTransfer heartbeats)
+
+After every check, and once just after it starts, FioTransfer tells Portal which machine it is
+and which folders it keeps in step for Portal's links:
+
+```
+POST /api/live-work/heartbeat
+{
+  "client_id": "0f0c1c1e-…", "name": "studio-mac", "app_version": "2.1.0", "platform": "macos-aarch64",
+  "lanes": [{"link_id": "L1", "project": "ACME_SPOT", "local": "1_DRIVE", "direction": "download",
+             "folder_id": "…", "path": "/Users/you/Downloads/ACME_SPOT/1_DRIVE"}]
+}
+```
+
+- Portal keeps one entry per `client_id` (a UUID the machine makes once), replaced by each
+  heartbeat, and answers `204` with no body. `422` names the field that's wrong.
+- Only the fields above are kept. `name` is up to 255 characters, `app_version` and `platform` up
+  to 64, each lane field up to 4096; at most 1000 lanes. An empty `lanes` is a normal heartbeat.
+- It moves no files and changes nothing else.
+
+`GET /api/live-work/clients` lists the machines, most recently seen first: the fields above plus
+`first_seen_at` and `last_seen_at`.
+
 ## Other resources
 
 The same bearer token works on the rest of the admin API, including:

@@ -37,6 +37,7 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration { from: "a3b4c5d6e7f8", to: "b4c5d6e7f8a9", sql: include_str!("../migrations/b4c5d6e7f8a9.sql") },
     Migration { from: "b4c5d6e7f8a9", to: "c5d6e7f8a9b0", sql: include_str!("../migrations/c5d6e7f8a9b0.sql") },
     Migration { from: "c5d6e7f8a9b0", to: "d6e7f8a9b0c1", sql: include_str!("../migrations/d6e7f8a9b0c1.sql") },
+    Migration { from: "d6e7f8a9b0c1", to: "e7f8a9b0c1d2", sql: include_str!("../migrations/e7f8a9b0c1d2.sql") },
 ];
 
 /// The revision `schema.sql` is stamped with.

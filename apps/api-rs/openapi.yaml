@@ -196,6 +196,51 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/FiotransferNames" }
         "422": { description: "Not one folder name each, or the same name twice" }
+  /api/live-work/heartbeat:
+    post:
+      summary: Report a FioTransfer machine and the folders it keeps in step
+      description: FioTransfer sends this after every check. One entry per client_id, replaced by each heartbeat.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [client_id]
+              properties:
+                client_id: { type: string, format: uuid }
+                name: { type: string, maxLength: 255 }
+                app_version: { type: string, maxLength: 64 }
+                platform: { type: string, maxLength: 64 }
+                lanes:
+                  type: array
+                  maxItems: 1000
+                  items: { $ref: "#/components/schemas/LiveWorkLane" }
+      responses:
+        "204": { description: Saved }
+        "422": { description: "A field is missing, the wrong type or too long" }
+  /api/live-work/clients:
+    get:
+      summary: The FioTransfer machines that have reported in, most recently seen first
+      responses:
+        "200":
+          description: The machines
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    client_id: { type: string, format: uuid }
+                    name: { type: string }
+                    app_version: { type: string }
+                    platform: { type: string }
+                    lanes:
+                      type: array
+                      items: { $ref: "#/components/schemas/LiveWorkLane" }
+                    first_seen_at: { type: string, format: date-time }
+                    last_seen_at: { type: string, format: date-time }
   /api/frameio/status:
     get:
       summary: Frame.io connection status
@@ -356,6 +401,16 @@ components:
           allOf: [{ $ref: "#/components/schemas/LinkSync" }]
           nullable: true
           description: Upload links only. On PATCH, a folder without this key keeps the stored block; null removes it.
+    LiveWorkLane:
+      type: object
+      description: One folder a FioTransfer machine keeps in step for a Portal link
+      properties:
+        link_id: { type: string }
+        project: { type: string, example: ACME_SPOT }
+        local: { type: string, example: 1_DRIVE }
+        direction: { type: string, enum: [download, upload, mirror] }
+        folder_id: { type: string }
+        path: { type: string, example: /Users/you/Downloads/ACME_SPOT/1_DRIVE }
     FiotransferNames:
       type: object
       properties:

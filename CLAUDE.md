@@ -127,6 +127,10 @@ routes / upload engine / download links
   (`links.return_for` → the upload link; settings, revoke/restore follow the upload link; revoked,
   not deleted, when the Exports folder goes; off with `links.send_link`, which deleting the Send
   link clears) so the user has a URL to give the client.
+- FioTransfer reports in with `POST /api/live-work/heartbeat` (machine, version, the lanes it
+  keeps in step; the contract is FioTransfer's `core/src/portal/heartbeat.rs`): one
+  `fiotransfer_clients` row per `client_id`, listed by `GET /api/live-work/clients`
+  (`routes/live_work.rs`). Telemetry only; it moves nothing.
 - Pickers (admin-only, under `/api/frameio`): list accounts/workspaces/projects/folders/files;
   cursor pagination via `links.next` → `after`, capped at `PICKER_MAX_ITEMS`.
 

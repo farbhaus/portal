@@ -138,6 +138,8 @@ async fn main() -> anyhow::Result<()> {
         .route("/events", get(routes::events::stream_events))
         .route("/activity", get(routes::activity::list_activity))
         .route("/activity/actions", get(routes::activity::list_actions))
+        .route("/live-work/heartbeat", post(routes::live_work::heartbeat))
+        .route("/live-work/clients", get(routes::live_work::list_clients))
         .route("/settings/security", get(routes::account::security_status))
         .route("/settings/frameio-config", get(routes::settings::frameio_config_status).post(routes::settings::update_frameio_config))
         .route("/settings/email", get(routes::settings::email_status).post(routes::settings::update_email))
