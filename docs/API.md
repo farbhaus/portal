@@ -143,7 +143,7 @@ POST /api/live-work/heartbeat
 `first_seen_at`, `last_seen_at` and `online` (seen in the last two minutes). Each lane also carries
 `link`, the Portal link it's for (`{id, kind, name, state}`), or `null` once that link is deleted.
 `DELETE /api/live-work/clients/{client_id}` forgets a machine (`204`, or `404`); one that is still
-running comes back with its next heartbeat. The admin page is **Sync** (`/sync`).
+running comes back with its next heartbeat. The admin page that showed them (`/sync`) is turned off.
 
 ## Other resources
 

@@ -45,7 +45,6 @@
     { label: "Dashboard", href: "/", match: ["/activity", "/history"], icon: "home" },
     // Files (/explorer) is hidden for now: links and the picker cover what it was used for.
     { label: "Links", href: "/links", match: ["/links", "/upload-links", "/download-links"], icon: "link" },
-    { label: "Sync", href: "/sync", match: [], icon: "sync" },
     { label: "Settings", href: "/settings", match: ["/settings", "/connections"], icon: "sliders" },
   ];
 

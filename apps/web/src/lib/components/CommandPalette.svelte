@@ -32,7 +32,6 @@
     { id: "g-dash", group: "Go to", label: "Dashboard", icon: "home", run: go("/") },
     { id: "g-hist", group: "Go to", label: "History", icon: "history", run: go("/#history") },
     { id: "g-links", group: "Go to", label: "Links", icon: "link", run: go("/links") },
-    { id: "g-sync", group: "Go to", label: "Sync", hint: "FioTransfer machines", icon: "sync", run: go("/sync") },
     { id: "g-set", group: "Go to", label: "Settings", icon: "sliders", run: go("/settings") },
     { id: "g-email", group: "Go to", label: "Settings · Email", icon: "mail", run: go("/settings#email") },
     { id: "g-brand", group: "Go to", label: "Settings · Branding", icon: "sliders", run: go("/settings#branding") },

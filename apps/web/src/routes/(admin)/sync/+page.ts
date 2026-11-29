@@ -1,4 +1,8 @@
+import { error } from "@sveltejs/kit";
 import type { PageLoad } from "./$types";
+
+/** The page is turned off: it answers 404. Set to true (and re-add the nav link) to bring it back. */
+const ENABLED = false;
 
 /** One folder a FioTransfer machine keeps in step for a Portal link. */
 export type Lane = {
@@ -24,6 +28,7 @@ export type Machine = {
 };
 
 export const load: PageLoad = async ({ fetch }) => {
+  if (!ENABLED) error(404, "Not found");
   const res = await fetch("/api/live-work/clients");
   const machines: Machine[] = res.ok ? await res.json() : [];
   return { machines, failed: !res.ok };
