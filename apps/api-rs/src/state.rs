@@ -11,7 +11,6 @@ use crate::frameio::FrameioClient;
 /// enough for the health probe while being cheaper.
 #[derive(Clone)]
 pub struct AppState {
-    #[allow(dead_code)]
     pub settings: Arc<Settings>,
     pub db: PgPool,
     pub redis: redis::aio::ConnectionManager,

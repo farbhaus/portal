@@ -8,8 +8,7 @@ use serde_json::json;
 
 use crate::frameio::{FrameioClient, FrameioError};
 use crate::storage::{
-    DestinationConfig, DownloadURL, RemoteFile, UploadChunk,
-    UploadCredentials, UploadSession,
+    DestinationConfig, DownloadURL, UploadChunk, UploadCredentials, UploadSession,
 };
 
 fn split_path(path: &str) -> Result<(Vec<String>, String), String> {
@@ -73,10 +72,7 @@ impl FrameioStorageBackend {
                 r => r?,
             };
         Ok(UploadSession {
-            id: file_id.clone(),
             destination: dest.clone(),
-            filename: name,
-            size,
             backend_data: json!({
                 "file_id": file_id,
                 "media_type": media_type,
@@ -100,7 +96,6 @@ impl FrameioStorageBackend {
             headers.insert("Content-Type".to_string(), mt.to_string());
         }
         UploadCredentials {
-            upload_session_id: session.id.clone(),
             chunks: chunks
                 .iter()
                 .enumerate()
@@ -114,7 +109,9 @@ impl FrameioStorageBackend {
         }
     }
 
-    pub async fn complete_upload(&self, session: &UploadSession) -> Result<RemoteFile, FrameioError> {
+    /// Whether Frame.io has the whole file: `Ok(false)` while it is still processing the parts,
+    /// an error when Frame.io reports the upload failed.
+    pub async fn complete_upload(&self, session: &UploadSession) -> Result<bool, FrameioError> {
         let account_id = session.destination.require("account_id").map_err(FrameioError::Other)?;
         let file_id = session
             .backend_data
@@ -126,16 +123,7 @@ impl FrameioStorageBackend {
         if failed {
             return Err(FrameioError::Other(format!("Upload failed for file {file_id}")));
         }
-        if !complete {
-            // Callers detect this marker with `is_not_ready` and report "not ready yet".
-            return Err(FrameioError::Other(format!("__not_ready__{file_id}")));
-        }
-        Ok(RemoteFile {
-            id: file_id,
-            name: session.filename.clone(),
-            size: Some(session.size),
-            ..Default::default()
-        })
+        Ok(complete)
     }
 
     pub async fn get_download_url(&self, dest: &DestinationConfig, file_id: &str) -> Result<DownloadURL, FrameioError> {
@@ -144,14 +132,5 @@ impl FrameioStorageBackend {
         Ok(DownloadURL { url })
     }
 
-}
-
-/// Marker error used to translate `complete_upload`'s not-ready case.
-pub fn is_not_ready(e: &FrameioError) -> Option<String> {
-    if let FrameioError::Other(msg) = e
-        && let Some(id) = msg.strip_prefix("__not_ready__") {
-            return Some(id.to_string());
-        }
-    None
 }
 

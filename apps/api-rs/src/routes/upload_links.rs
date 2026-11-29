@@ -23,13 +23,6 @@ use crate::services::fiotransfer::{clean_folder_name, default_project_folder, la
 use crate::services::frameio_paths::{clean_path, resolve_folder_path, stamp_path};
 use crate::state::AppState;
 
-/// `MEDIA_EXTENSIONS_PRESET` from `portal.uploads.links`.
-pub const MEDIA_EXTENSIONS_PRESET: [&str; 26] = [
-    "r3d", "braw", "ari", "arx", "mxf", "mov", "mp4", "mts", "m4v", "avi", "prores", "dng",
-    "cdng", "exr", "dpx", "tiff", "tif", "png", "jpg", "jpeg", "wav", "aif", "aiff", "mp3",
-    "bwf", "zip",
-];
-
 pub fn link_state(revoked_at: Option<DateTime<Utc>>, expires_at: Option<DateTime<Utc>>) -> &'static str {
     if revoked_at.is_some() {
         return "revoked";
@@ -39,10 +32,6 @@ pub fn link_state(revoked_at: Option<DateTime<Utc>>, expires_at: Option<DateTime
             return "expired";
         }
     "ok"
-}
-
-pub async fn extension_preset(_: Admin) -> Response {
-    Json(serde_json::json!(MEDIA_EXTENSIONS_PRESET)).into_response()
 }
 
 /// `secrets.token_urlsafe(24)` — 32 urlsafe base64 chars, no padding.

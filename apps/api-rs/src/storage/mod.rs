@@ -26,24 +26,9 @@ impl DestinationConfig {
     }
 }
 
-#[derive(Clone, Debug, Default)]
-#[allow(dead_code)] // mirrors portal.storage.base.RemoteFile; not every field is read by Frame.io's flows
-pub struct RemoteFile {
-    pub id: String,
-    pub name: String,
-    pub size: Option<i64>,
-    pub media_type: Option<String>,
-    pub parent_id: Option<String>,
-    pub project_id: Option<String>,
-    pub status: Option<String>,
-}
-
 #[derive(Clone, Debug)]
 pub struct UploadSession {
-    pub id: String,
     pub destination: DestinationConfig,
-    pub filename: String,
-    pub size: i64,
     pub backend_data: Value,
 }
 
@@ -55,9 +40,7 @@ pub struct UploadChunk {
 }
 
 #[derive(Clone, Debug)]
-#[allow(dead_code)] // mirrors portal.storage.base.UploadCredentials
 pub struct UploadCredentials {
-    pub upload_session_id: String,
     pub chunks: Vec<UploadChunk>,
     pub headers: HashMap<String, String>,
 }

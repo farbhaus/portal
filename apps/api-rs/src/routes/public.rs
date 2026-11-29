@@ -430,23 +430,15 @@ pub async fn complete_file(
     let dest_cfg: Value = row.get("link_folder");
     let dest = destination_config(&dest_cfg, None);
     let storage_session = StorageUploadSession {
-        id: file_id.clone(),
         destination: dest,
-        filename: String::new(),
-        size: 0,
         backend_data: json!({ "file_id": file_id }),
     };
     let backend = FrameioStorageBackend::new(state.frameio.clone());
-    match backend.complete_upload(&storage_session).await {
-        Ok(_) => {}
-        Err(e) => {
-            if crate::storage::frameio_backend::is_not_ready(&e).is_some() {
-                return Json(json!({ "complete": false, "failed": false })).into_response();
-            }
-            return Json(json!({ "complete": false, "failed": true })).into_response();
-        }
-    }
-    Json(json!({ "complete": true, "failed": false })).into_response()
+    let (complete, failed) = match backend.complete_upload(&storage_session).await {
+        Ok(complete) => (complete, false),
+        Err(_) => (false, true),
+    };
+    Json(json!({ "complete": complete, "failed": failed })).into_response()
 }
 
 pub async fn complete_session(

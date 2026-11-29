@@ -65,19 +65,3 @@ pub async fn list_actions(State(state): State<AppState>, _: Admin) -> Response {
     .unwrap_or_default();
     Json(json!(rows)).into_response()
 }
-
-pub async fn summary(State(state): State<AppState>, _: Admin) -> Response {
-    let mut counts = [0i64; 2];
-    let queries = [
-        "SELECT count(*) FROM links WHERE kind = 'upload'",
-        "SELECT count(*) FROM links WHERE kind = 'download'",
-    ];
-    for (i, q) in queries.iter().enumerate() {
-        counts[i] = sqlx::query_scalar(*q).fetch_one(&state.db).await.unwrap_or(0);
-    }
-    Json(json!({
-        "upload_links": counts[0],
-        "download_links": counts[1],
-    }))
-    .into_response()
-}

@@ -144,11 +144,8 @@ impl Settings {
 
 impl Settings {
     pub fn from_env() -> Self {
-        // Python's DSN carries a SQLAlchemy driver suffix (`+asyncpg`); sqlx wants the bare
-        // scheme. Translate rather than require the operator to run two different values.
-        let raw_db = std::env::var("DATABASE_URL")
+        let database_url = std::env::var("DATABASE_URL")
             .unwrap_or_else(|_| "postgresql://portal@127.0.0.1:5432/portal".to_string());
-        let database_url = raw_db.replace("postgresql+asyncpg://", "postgresql://");
         let session_cookie_secure = env_bool("SESSION_COOKIE_SECURE", true);
         Self {
             database_url,

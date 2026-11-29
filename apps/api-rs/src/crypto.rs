@@ -6,7 +6,7 @@
 use aes_gcm::aead::Aead;
 use aes_gcm::{Aes256Gcm, KeyInit, Nonce};
 use base64::alphabet;
-use base64::engine::general_purpose::{GeneralPurpose, GeneralPurposeConfig, STANDARD_NO_PAD, URL_SAFE, URL_SAFE_NO_PAD};
+use base64::engine::general_purpose::{GeneralPurpose, GeneralPurposeConfig, URL_SAFE, URL_SAFE_NO_PAD};
 use base64::engine::DecodePaddingMode;
 use base64::Engine;
 use sha2::{Digest, Sha256};
@@ -49,22 +49,6 @@ fn derive_key(key_material: &str) -> [u8; 32] {
         return key;
     }
     Sha256::digest(key_material.as_bytes()).into()
-}
-
-/// The key Rust builds derived before they matched Python: they also accepted *unpadded*
-/// base64, so for a 43-character key they used the decoded bytes where Python hashes. Kept only
-/// to re-encrypt what those builds wrote (see `rekey_legacy_values`). None when it's the same key.
-fn legacy_rust_key(key_material: &str) -> Option<[u8; 32]> {
-    for engine in [&URL_SAFE, &URL_SAFE_NO_PAD, &STANDARD_NO_PAD] {
-        if let Ok(decoded) = engine.decode(key_material)
-            && decoded.len() == 32
-        {
-            let mut key = [0u8; 32];
-            key.copy_from_slice(&decoded);
-            return (key != derive_key(key_material)).then_some(key);
-        }
-    }
-    None
 }
 
 pub struct TokenCipher {
@@ -120,43 +104,6 @@ impl std::fmt::Display for CryptoError {
 }
 impl std::error::Error for CryptoError {}
 
-/// Columns holding a `TokenCipher` ciphertext: (table, column).
-const ENCRYPTED_COLUMNS: [(&str, &str); 5] = [
-    ("public.users", "totp_secret_encrypted"),
-    ("public.app_settings", "smtp_password_encrypted"),
-    ("public.app_settings", "frameio_client_secret_encrypted"),
-    ("public.frameio_connections", "access_token_encrypted"),
-    ("public.frameio_connections", "refresh_token_encrypted"),
-];
-
-/// Re-encrypt, under the Python-compatible key, every value an earlier Rust build wrote with its
-/// mismatched key (see `legacy_rust_key`), so both implementations can read everything again.
-/// Values that already decrypt — or decrypt under neither key — are left alone. Returns the count.
-pub async fn rekey_legacy_values(conn: &mut sqlx::PgConnection, key_material: &str) -> anyhow::Result<usize> {
-    let Some(legacy) = legacy_rust_key(key_material) else { return Ok(0) };
-    let (current, legacy) = (TokenCipher::new(key_material), TokenCipher::from_key(&legacy));
-    let mut rekeyed = 0;
-    for (table, column) in ENCRYPTED_COLUMNS {
-        // AssertSqlSafe: table and column names come from the constant list above.
-        let select = format!("SELECT id::text, {column} FROM {table} WHERE {column} IS NOT NULL");
-        let rows: Vec<(String, String)> = sqlx::query_as(sqlx::AssertSqlSafe(select)).fetch_all(&mut *conn).await?;
-        for (id, value) in rows {
-            if current.decrypt(&value).is_ok() {
-                continue;
-            }
-            let Ok(plain) = legacy.decrypt(&value) else { continue };
-            let update = format!("UPDATE {table} SET {column} = $1 WHERE id = $2::uuid");
-            sqlx::query(sqlx::AssertSqlSafe(update))
-                .bind(current.encrypt(&plain))
-                .bind(&id)
-                .execute(&mut *conn)
-                .await?;
-            rekeyed += 1;
-        }
-    }
-    Ok(rekeyed)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -186,17 +133,5 @@ mod tests {
     fn round_trips() {
         let c = TokenCipher::new("Zm9vYmFyLWJhei1xdXV4X3Rlc3Qta2V5LW5vLXBhZGQ");
         assert_eq!(c.decrypt(&c.encrypt("secret")).unwrap(), "secret");
-    }
-
-    #[test]
-    fn legacy_key_only_where_the_old_derivation_differed() {
-        let unpadded = "Zm9vYmFyLWJhei1xdXV4X3Rlc3Qta2V5LW5vLXBhZGQ";
-        let legacy = TokenCipher::from_key(&legacy_rust_key(unpadded).expect("differs for unpadded keys"));
-        let written_by_old_build = legacy.encrypt("frameio-token-é");
-        assert!(TokenCipher::new(unpadded).decrypt(&written_by_old_build).is_err());
-        assert_eq!(legacy.decrypt(&written_by_old_build).unwrap(), "frameio-token-é");
-        // Padded and non-base64 keys derived the same before and after.
-        assert!(legacy_rust_key("AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=").is_none());
-        assert!(legacy_rust_key("change-me-token-encryption-key").is_none());
     }
 }

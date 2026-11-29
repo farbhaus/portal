@@ -103,7 +103,7 @@ routes / upload engine / download links
   `FrameioError::NotConnected`), retry/rate-limit-aware (honors `429`/`Retry-After`, retries 5xx),
   one process-wide HTTP client, folder-metadata cache with a 10-minute TTL. Errors are
   `FrameioError` — Frame.io internals never leak upward.
-- Storage value objects (`DestinationConfig`, `RemoteFile`, `UploadSession`, `UploadCredentials`,
+- Storage value objects (`DestinationConfig`, `UploadSession`, `UploadCredentials`,
   `DownloadURL`, …) are the seam. `DestinationConfig` mirrors the type-tagged Frame.io folder JSONB
   (`{"type":"frameio","account_id","workspace_id","project_id","folder_id","path"}`) that an upload
   link stores as `links.folder`. Upload and download links share one `links` table (`kind` =

@@ -54,7 +54,6 @@ where
 }
 
 pub struct Admin {
-    #[allow(dead_code)]
     pub id: Uuid,
     pub email: String,
 }

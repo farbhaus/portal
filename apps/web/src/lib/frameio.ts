@@ -37,10 +37,6 @@ export function crumbNames(f: Partial<FolderRef> | null | undefined): string[] {
   return [f.project_name, f.folder_name ?? f.folder_id].filter((x): x is string => !!x);
 }
 
-export function folderLabel(f: Partial<FolderRef> | null | undefined): string {
-  return crumbNames(f).join(" / ");
-}
-
 /** A stable key for de-duplicating folders. */
 export const folderKey = (f: Partial<FolderRef>) => `${f.account_id}:${f.folder_id}`;
 

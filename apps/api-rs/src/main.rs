@@ -53,7 +53,7 @@ async fn main() -> anyhow::Result<()> {
     if std::env::args().nth(1).as_deref() == Some("seed") {
         settings.require_secure_secrets()?; // fail before seeding an admin with the placeholder password
         seed::seed_admin(&db, &settings).await?;
-        seed::seed_config(&db, &settings).await?;
+        seed::ensure_settings_row(&db).await?;
         return Ok(());
     }
     let redis = redis::aio::ConnectionManager::new(
@@ -120,7 +120,6 @@ async fn main() -> anyhow::Result<()> {
             "/dashboard/transfers",
             get(routes::dashboard::transfers),
         )
-        .route("/upload-links/extension-preset", get(routes::upload_links::extension_preset))
         .route("/upload-links", get(routes::upload_links::list_links).post(routes::upload_links::create_link))
         .route("/upload-links/{link_id}", get(routes::upload_links::get_link).patch(routes::upload_links::update_link).delete(routes::upload_links::delete_link))
         .route("/upload-links/{link_id}/revoke", post(routes::upload_links::revoke_link))
@@ -139,7 +138,6 @@ async fn main() -> anyhow::Result<()> {
         .route("/events", get(routes::events::stream_events))
         .route("/activity", get(routes::activity::list_activity))
         .route("/activity/actions", get(routes::activity::list_actions))
-        .route("/activity/summary", get(routes::activity::summary))
         .route("/settings/security", get(routes::account::security_status))
         .route("/settings/frameio-config", get(routes::settings::frameio_config_status).post(routes::settings::update_frameio_config))
         .route("/settings/email", get(routes::settings::email_status).post(routes::settings::update_email))
