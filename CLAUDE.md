@@ -130,7 +130,9 @@ routes / upload engine / download links
 - FioTransfer reports in with `POST /api/live-work/heartbeat` (machine, version, the lanes it
   keeps in step; the contract is FioTransfer's `core/src/portal/heartbeat.rs`): one
   `fiotransfer_clients` row per `client_id`, listed by `GET /api/live-work/clients`
-  (`routes/live_work.rs`). Telemetry only; it moves nothing.
+  (`routes/live_work.rs`) and shown on the admin **Sync** page (`/sync`; a machine is
+  online when seen in the last two minutes). Telemetry only; it moves nothing, and token heartbeats
+  aren't audited (`UNAUDITED_TOKEN_WRITES` in `auth.rs`).
 - Pickers (admin-only, under `/api/frameio`): list accounts/workspaces/projects/folders/files;
   cursor pagination via `links.next` → `after`, capped at `PICKER_MAX_ITEMS`.
 

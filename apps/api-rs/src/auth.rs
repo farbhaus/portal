@@ -94,6 +94,10 @@ async fn session_admin(parts: &Parts, state: &AppState) -> Option<Admin> {
     Some(Admin { id, email })
 }
 
+/// Token writes that change nothing an admin would look for in the log, and arrive too often to
+/// log: FioTransfer's heartbeat comes every 30 seconds from every machine.
+const UNAUDITED_TOKEN_WRITES: [&str; 1] = ["/api/live-work/heartbeat"];
+
 /// The admin the API token acts as. Every write it makes gets an `api_token.used` audit row, so
 /// the admin log tells token-driven changes apart from ones made in the browser.
 async fn token_admin(parts: &Parts, state: &AppState) -> Result<Admin, Response> {
@@ -114,11 +118,13 @@ async fn token_admin(parts: &Parts, state: &AppState) -> Result<Admin, Response>
             .get::<axum::extract::OriginalUri>()
             .map(|u| u.path().to_string())
             .unwrap_or_else(|| format!("/api{}", parts.uri.path()));
-        let _ = sqlx::query("INSERT INTO audit_log (user_id, action, detail) VALUES ($1,'api_token.used',$2)")
-            .bind(id)
-            .bind(json!({ "method": method.as_str(), "path": path }))
-            .execute(&state.db)
-            .await;
+        if !UNAUDITED_TOKEN_WRITES.contains(&path.as_str()) {
+            let _ = sqlx::query("INSERT INTO audit_log (user_id, action, detail) VALUES ($1,'api_token.used',$2)")
+                .bind(id)
+                .bind(json!({ "method": method.as_str(), "path": path }))
+                .execute(&state.db)
+                .await;
+        }
     }
     Ok(Admin { id, email })
 }

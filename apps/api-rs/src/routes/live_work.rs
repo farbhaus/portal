@@ -1,16 +1,17 @@
 
-//! Live Work — the FioTransfer machines keeping Portal's links in step on someone's own disk.
+//! The FioTransfer machines keeping Portal's links in step on someone's own disk.
 //!
 //! `POST /api/live-work/heartbeat` is what FioTransfer sends after every check and once just after
 //! it starts (the contract is FioTransfer's `core/src/portal/heartbeat.rs`): which machine it is,
 //! its version and platform, and one lane per folder it actually made for a Portal link. Portal
 //! keeps one row per machine (`fiotransfer_clients`, keyed by its `client_id`), overwritten by each
-//! heartbeat, and answers `204`. `GET /api/live-work/clients` lists them, most recently seen first.
+//! heartbeat, and answers `204`. `GET /api/live-work/clients` lists them, most recently seen first,
+//! with each lane's Portal link; `DELETE /api/live-work/clients/{client_id}` forgets one.
 //!
 //! The heartbeat is telemetry: it moves no files and changes nothing else. Only the fields of the
 //! contract are kept, and every string has a cap, so a misbehaving client can't fill the table.
 
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
@@ -114,29 +115,102 @@ pub async fn heartbeat(State(state): State<AppState>, _: Admin, Json(body): Json
     }
 }
 
+/// FioTransfer checks Portal every 30 seconds; a machine that has missed four checks in a row is
+/// shown as offline.
+const ONLINE_WITHIN_SECONDS: i64 = 120;
+
+/// The Portal link each lane names, by id: `{id, kind, name, state}`. A lane whose link has been
+/// deleted (or whose id isn't one of Portal's) gets no entry.
+async fn lane_links(state: &AppState, clients: &[sqlx::postgres::PgRow]) -> Map<String, Value> {
+    let mut ids: Vec<Uuid> = clients
+        .iter()
+        .flat_map(|r| r.get::<Value, _>("lanes").as_array().cloned().unwrap_or_default())
+        .filter_map(|lane| lane.get("link_id").and_then(Value::as_str).and_then(|s| Uuid::parse_str(s).ok()))
+        .collect();
+    ids.sort();
+    ids.dedup();
+    if ids.is_empty() {
+        return Map::new();
+    }
+    let rows = sqlx::query("SELECT id, kind, name, revoked_at, expires_at FROM links WHERE id = ANY($1)")
+        .bind(&ids)
+        .fetch_all(&state.db)
+        .await
+        .unwrap_or_default();
+    rows.iter()
+        .map(|r| {
+            let id = r.get::<Uuid, _>("id").to_string();
+            let link = json!({
+                "id": id,
+                "kind": r.get::<String, _>("kind"),
+                "name": r.get::<Option<String>, _>("name"),
+                "state": crate::routes::upload_links::link_state(r.get("revoked_at"), r.get("expires_at")),
+            });
+            (id, link)
+        })
+        .collect()
+}
+
 pub async fn list_clients(State(state): State<AppState>, _: Admin) -> Response {
     let rows = sqlx::query(
-        "SELECT id, name, app_version, platform, lanes, first_seen_at, last_seen_at
+        "SELECT id, name, app_version, platform, lanes, first_seen_at, last_seen_at,
+                last_seen_at > now() - make_interval(secs => $1) AS online
            FROM fiotransfer_clients ORDER BY last_seen_at DESC",
     )
+    .bind(ONLINE_WITHIN_SECONDS as f64)
     .fetch_all(&state.db)
     .await
     .unwrap_or_default();
+    let links = lane_links(&state, &rows).await;
     let out: Vec<Value> = rows
         .iter()
         .map(|r| {
+            let lanes: Vec<Value> = r
+                .get::<Value, _>("lanes")
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+                .into_iter()
+                .map(|mut lane| {
+                    let link = lane.get("link_id").and_then(Value::as_str).and_then(|id| links.get(id)).cloned();
+                    if let Some(obj) = lane.as_object_mut() {
+                        obj.insert("link".into(), link.unwrap_or(Value::Null));
+                    }
+                    lane
+                })
+                .collect();
             json!({
                 "client_id": r.get::<Uuid, _>("id").to_string(),
                 "name": r.get::<String, _>("name"),
                 "app_version": r.get::<String, _>("app_version"),
                 "platform": r.get::<String, _>("platform"),
-                "lanes": r.get::<Value, _>("lanes"),
+                "online": r.get::<bool, _>("online"),
+                "lanes": lanes,
                 "first_seen_at": crate::pyfmt::iso(&r.get::<DateTime<Utc>, _>("first_seen_at")),
                 "last_seen_at": crate::pyfmt::iso(&r.get::<DateTime<Utc>, _>("last_seen_at")),
             })
         })
         .collect();
     Json(Value::Array(out)).into_response()
+}
+
+/// Forget a machine. One that is still running comes back with its next heartbeat.
+pub async fn forget_client(State(state): State<AppState>, admin: Admin, Path(client_id): Path<Uuid>) -> Response {
+    let name: Option<String> = sqlx::query_scalar("DELETE FROM fiotransfer_clients WHERE id = $1 RETURNING name")
+        .bind(client_id)
+        .fetch_optional(&state.db)
+        .await
+        .ok()
+        .flatten();
+    let Some(name) = name else {
+        return detail(StatusCode::NOT_FOUND, "That machine isn't listed");
+    };
+    let _ = sqlx::query("INSERT INTO audit_log (user_id, action, detail) VALUES ($1,'fiotransfer_client.forgotten',$2)")
+        .bind(admin.id)
+        .bind(json!({ "client_id": client_id.to_string(), "name": name }))
+        .execute(&state.db)
+        .await;
+    StatusCode::NO_CONTENT.into_response()
 }
 
 #[cfg(test)]

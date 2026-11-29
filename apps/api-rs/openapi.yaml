@@ -236,11 +236,34 @@ paths:
                     name: { type: string }
                     app_version: { type: string }
                     platform: { type: string }
+                    online: { type: boolean, description: Seen in the last two minutes }
                     lanes:
                       type: array
-                      items: { $ref: "#/components/schemas/LiveWorkLane" }
+                      items:
+                        allOf:
+                          - $ref: "#/components/schemas/LiveWorkLane"
+                          - type: object
+                            properties:
+                              link:
+                                type: object
+                                nullable: true
+                                description: The Portal link the lane is for; null once it is deleted
+                                properties:
+                                  id: { type: string, format: uuid }
+                                  kind: { type: string, enum: [upload, download] }
+                                  name: { type: string, nullable: true }
+                                  state: { type: string, enum: [ok, expired, revoked] }
                     first_seen_at: { type: string, format: date-time }
                     last_seen_at: { type: string, format: date-time }
+  /api/live-work/clients/{client_id}:
+    delete:
+      summary: Forget a FioTransfer machine
+      description: A machine that is still running comes back with its next heartbeat.
+      parameters:
+        - { name: client_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Forgotten }
+        "404": { description: Not listed }
   /api/frameio/status:
     get:
       summary: Frame.io connection status

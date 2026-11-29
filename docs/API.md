@@ -119,7 +119,7 @@ accepted and stored in the shape above: `download` as `drive`, `upload` as `expo
 the link's `turbosort`, and `{}` (no lane named) as Imports with its defaults. A lane may be sent
 under one of its two names only. Migration `d6e7f8a9b0c1` rewrote links saved that way.
 
-## Live Work (FioTransfer heartbeats)
+## FioTransfer machines (heartbeats)
 
 After every check, and once just after it starts, FioTransfer tells Portal which machine it is
 and which folders it keeps in step for Portal's links:
@@ -137,10 +137,13 @@ POST /api/live-work/heartbeat
   heartbeat, and answers `204` with no body. `422` names the field that's wrong.
 - Only the fields above are kept. `name` is up to 255 characters, `app_version` and `platform` up
   to 64, each lane field up to 4096; at most 1000 lanes. An empty `lanes` is a normal heartbeat.
-- It moves no files and changes nothing else.
+- A heartbeat made with the API token isn't logged as `api_token.used`.
 
 `GET /api/live-work/clients` lists the machines, most recently seen first: the fields above plus
-`first_seen_at` and `last_seen_at`.
+`first_seen_at`, `last_seen_at` and `online` (seen in the last two minutes). Each lane also carries
+`link`, the Portal link it's for (`{id, kind, name, state}`), or `null` once that link is deleted.
+`DELETE /api/live-work/clients/{client_id}` forgets a machine (`204`, or `404`); one that is still
+running comes back with its next heartbeat. The admin page is **Sync** (`/sync`).
 
 ## Other resources
 
