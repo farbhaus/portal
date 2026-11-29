@@ -150,12 +150,12 @@
   </div>
 
   <!-- now -->
-  <section>
-    <div class="mb-2 flex items-center gap-2">
-      {#if !quiet}<span class="live-dot"></span>{/if}
-      <h2 class="text-sm font-semibold">{quiet ? "Nothing moving right now" : "Happening now"}</h2>
-    </div>
-    {#if !quiet}
+  {#if !quiet}
+    <section>
+      <div class="mb-2 flex items-center gap-2">
+        <span class="live-dot"></span>
+        <h2 class="text-sm font-semibold">Happening now</h2>
+      </div>
       <div class="overflow-hidden rounded-xl border border-border bg-surface">
         {#each uploads as u (u.id)}
           {@const p = uploadProgress(u)}
@@ -173,8 +173,8 @@
           </a>
         {/each}
       </div>
-    {/if}
-  </section>
+    </section>
+  {/if}
 
   <!-- expiring soon -->
   {#if expiring.length}
