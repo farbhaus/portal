@@ -15,7 +15,7 @@ Portal handles auth, branding, links, and orchestration — never gigabytes.
 
 Monorepo, shipped as **one all-in-one container** (`farbhaus/portal`):
 
-- `apps/api-rs/` — **the Portal service** (Rust 1.98, axum + sqlx/Postgres + redis). One binary,
+- `apps/api-rs/` — **the Portal service** (Rust 1.100, axum + sqlx/Postgres + redis). One binary,
   `portal-api`: the HTTP API plus the static web app on one origin; `portal-api worker` is the
   housekeeping loop (abandoned uploads, expiry reminders, retention; `worker.rs`),
   `portal-api migrate` / `seed` run from the entrypoint.
