@@ -325,7 +325,7 @@
   /**
    * The job folder the lanes sit in, by the rule the server names an unnamed project folder by:
    * the folder above the link's folder when that is the Imports folder itself (named like the
-   * Imports setting, as `ACME / 1_DRIVE` is), else the first folder below the project (a job
+   * Imports setting, as `ACME / MEDIA_IN` is), else the first folder below the project (a job
    * folder), else the project's root, which goes by the project's name.
    */
   function jobOf(f: FolderRef, path: PathSegment[]): { ref: FolderRef; name: string } | null {

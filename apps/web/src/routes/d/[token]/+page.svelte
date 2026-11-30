@@ -23,6 +23,9 @@
     type ZipProgress,
   } from "$lib/zipdownload";
 
+  // Where the FioTransfer note sends people: the newest release, with installers for each platform.
+  const FIOTRANSFER_RELEASE = "https://github.com/farbhaus/FioTransfer/releases/latest";
+
   let { data } = $props();
   const link = $derived(data.link);
   const accent = $derived(link.accent_color || "#f59e0b");
@@ -470,6 +473,19 @@
         {/if}
         {#if link.expires_at}<p class="-mt-3 text-center text-xs text-faint">Expires on {expiryDate(link.expires_at)}</p>{/if}
       </Card>
+
+      {#if link.suggest_fiotransfer}
+        <aside class="mt-4 flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-2.5">
+          <p class="text-sm text-muted">Best used with FioTransfer</p>
+          <a
+            href={FIOTRANSFER_RELEASE}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center whitespace-nowrap rounded-md border border-border px-2.5 py-1 text-xs font-medium text-text transition-colors hover:border-border-strong hover:bg-surface-2"
+            >Get FioTransfer</a
+          >
+        </aside>
+      {/if}
     {/if}
 
     <PoweredByPortal />

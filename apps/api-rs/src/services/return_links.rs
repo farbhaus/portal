@@ -176,16 +176,16 @@ mod tests {
 
     #[test]
     fn return_folder_is_the_exports_folder() {
-        assert_eq!(return_folder(&json!({ "exports": { "local": "0_EXPORTS", "folder_id": "e" } })), Some("e"));
-        assert_eq!(return_folder(&json!({ "drive": { "local": "1_DRIVE", "folder_id": "d" } })), None);
-        assert_eq!(return_folder(&json!({ "exports": { "local": "0_EXPORTS" } })), None);
+        assert_eq!(return_folder(&json!({ "exports": { "local": "EXPORTS", "folder_id": "e" } })), Some("e"));
+        assert_eq!(return_folder(&json!({ "drive": { "local": "MEDIA_IN", "folder_id": "d" } })), None);
+        assert_eq!(return_folder(&json!({ "exports": { "local": "EXPORTS" } })), None);
         assert_eq!(return_folder(&json!({})), None);
     }
 
     #[test]
     fn a_breadcrumb_from_frameio_alone_is_rebuilt() {
-        assert!(starts_at_project(&json!({ "path": [{ "id": "r", "name": "ACME (root)" }, { "id": "e", "name": "0_EXPORTS" }] })));
-        assert!(!starts_at_project(&json!({ "path": [{ "id": "r", "name": "root" }, { "id": "e", "name": "0_EXPORTS" }] })));
+        assert!(starts_at_project(&json!({ "path": [{ "id": "r", "name": "ACME (root)" }, { "id": "e", "name": "EXPORTS" }] })));
+        assert!(!starts_at_project(&json!({ "path": [{ "id": "r", "name": "root" }, { "id": "e", "name": "EXPORTS" }] })));
         assert!(!starts_at_project(&json!({ "path": [] })));
         assert!(!starts_at_project(&json!({})));
     }

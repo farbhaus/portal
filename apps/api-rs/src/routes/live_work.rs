@@ -227,14 +227,14 @@ mod tests {
         let hb = parse(&body(json!({
             "client_id": "0f0c1c1e-2b3a-4c5d-8e9f-0a1b2c3d4e5f", "name": "studio-mac",
             "app_version": "2.1.0", "platform": "macos-aarch64",
-            "lanes": [{"link_id": "L1", "project": "ACME_SPOT", "local": "1_DRIVE", "direction": "download",
-                       "folder_id": "F1", "path": "/Users/you/Downloads/ACME_SPOT/1_DRIVE"}]
+            "lanes": [{"link_id": "L1", "project": "ACME_SPOT", "local": "MEDIA_IN", "direction": "download",
+                       "folder_id": "F1", "path": "/Users/you/Downloads/ACME_SPOT/MEDIA_IN"}]
         })))
         .unwrap();
         assert_eq!(hb.client_id.to_string(), "0f0c1c1e-2b3a-4c5d-8e9f-0a1b2c3d4e5f");
         assert_eq!((hb.name.as_str(), hb.app_version.as_str(), hb.platform.as_str()), ("studio-mac", "2.1.0", "macos-aarch64"));
-        assert_eq!(hb.lanes, vec![json!({"link_id": "L1", "project": "ACME_SPOT", "local": "1_DRIVE",
-            "direction": "download", "folder_id": "F1", "path": "/Users/you/Downloads/ACME_SPOT/1_DRIVE"})]);
+        assert_eq!(hb.lanes, vec![json!({"link_id": "L1", "project": "ACME_SPOT", "local": "MEDIA_IN",
+            "direction": "download", "folder_id": "F1", "path": "/Users/you/Downloads/ACME_SPOT/MEDIA_IN"})]);
     }
 
     #[test]

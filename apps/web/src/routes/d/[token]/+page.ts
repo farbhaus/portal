@@ -14,6 +14,8 @@ export type PublicDownload = {
   allow_preview: boolean;
   // Count and size up front, for sends whose files were stored with the link (not folders).
   summary: { files: number; bytes: number | null } | null;
+  // Show the FioTransfer note (#114): on in Settings, and a link FioTransfer can open.
+  suggest_fiotransfer: boolean;
 };
 
 export const load: PageLoad = async ({ params, fetch }) => {

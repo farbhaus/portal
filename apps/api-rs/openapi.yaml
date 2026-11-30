@@ -430,15 +430,15 @@ components:
       properties:
         link_id: { type: string }
         project: { type: string, example: ACME_SPOT }
-        local: { type: string, example: 1_DRIVE }
+        local: { type: string, example: MEDIA_IN }
         direction: { type: string, enum: [download, upload, mirror] }
         folder_id: { type: string }
-        path: { type: string, example: /Users/you/Downloads/ACME_SPOT/1_DRIVE }
+        path: { type: string, example: /Users/you/Downloads/ACME_SPOT/MEDIA_IN }
     FiotransferNames:
       type: object
       properties:
-        imports_folder: { type: string, example: 1_DRIVE }
-        exports_folder: { type: string, example: 0_EXPORTS }
+        imports_folder: { type: string, example: MEDIA_IN }
+        exports_folder: { type: string, example: EXPORTS }
         defaults:
           type: object
           properties:

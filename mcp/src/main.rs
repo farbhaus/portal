@@ -440,21 +440,21 @@ mod tests {
         assert_eq!(with_sync(None, true, Some(false), None, Some(exp)), json!({ "exports": { "folder_id": exp } }));
         assert_eq!(with_sync(Some(&json!({ "drive": {} })), false, None, None, None), Value::Null);
         // A stored link keeps its lanes and names; a new Exports folder keeps the name on disk.
-        let old = json!({ "mode": "add_only", "drive": { "local": "1_DRIVE" }, "exports": { "local": "0_EXPORTS", "folder_id": exp } });
+        let old = json!({ "mode": "add_only", "drive": { "local": "MEDIA_IN" }, "exports": { "local": "EXPORTS", "folder_id": exp } });
         assert_eq!(with_sync(Some(&old), true, None, None, None), old);
         let other = "8008cf70-f28e-474d-a209-d67afb9fddb6";
         assert_eq!(
             with_sync(Some(&old), true, None, None, Some(other)),
-            json!({ "mode": "add_only", "drive": { "local": "1_DRIVE" }, "exports": { "local": "0_EXPORTS", "folder_id": other } })
+            json!({ "mode": "add_only", "drive": { "local": "MEDIA_IN" }, "exports": { "local": "EXPORTS", "folder_id": other } })
         );
         // Lanes turn off one at a time.
-        assert_eq!(with_sync(Some(&old), true, None, Some(false), None), json!({ "mode": "add_only", "drive": { "local": "1_DRIVE" } }));
+        assert_eq!(with_sync(Some(&old), true, None, Some(false), None), json!({ "mode": "add_only", "drive": { "local": "MEDIA_IN" } }));
         assert_eq!(
             with_sync(Some(&old), true, Some(false), None, None),
-            json!({ "mode": "add_only", "exports": { "local": "0_EXPORTS", "folder_id": exp } })
+            json!({ "mode": "add_only", "exports": { "local": "EXPORTS", "folder_id": exp } })
         );
         // An Exports-only link stays that way unless Imports is asked for.
-        let exports_only = json!({ "mode": "add_only", "exports": { "local": "0_EXPORTS", "folder_id": exp } });
+        let exports_only = json!({ "mode": "add_only", "exports": { "local": "EXPORTS", "folder_id": exp } });
         assert_eq!(with_sync(Some(&exports_only), true, None, None, None), exports_only);
     }
 

@@ -45,6 +45,8 @@ export type BrandingStatus = {
 export type FiotransferStatus = {
   imports_folder: string;
   exports_folder: string;
+  /** Download pages suggest FioTransfer to their recipients (#114). */
+  suggest_on_downloads: boolean;
   defaults: { imports_folder: string; exports_folder: string };
 };
 
@@ -82,7 +84,9 @@ export const load: PageLoad = async ({ fetch }) => {
     ? await brandingRes.json()
     : { has_logo: false, logo_updated_at: null, brand_display_name: null, brand_accent_color: null };
   const presets: Preset[] = presetsRes.ok ? await presetsRes.json() : [];
-  const lanes = { imports_folder: "1_DRIVE", exports_folder: "0_EXPORTS" };
-  const fiotransfer: FiotransferStatus = fiotransferRes.ok ? await fiotransferRes.json() : { ...lanes, defaults: lanes };
+  const lanes = { imports_folder: "MEDIA_IN", exports_folder: "EXPORTS" };
+  const fiotransfer: FiotransferStatus = fiotransferRes.ok
+    ? await fiotransferRes.json()
+    : { ...lanes, suggest_on_downloads: true, defaults: lanes };
   return { email, frameio, frameioConfig, security, branding, presets, fiotransfer };
 };

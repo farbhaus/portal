@@ -66,6 +66,35 @@
     }
   }
 
+  // Whether download pages suggest FioTransfer. Saves on its own; the folder names are left alone.
+  let suggestFio = $state(true);
+  let suggestSeeded = false;
+  $effect(() => {
+    void fiotransfer;
+    if (!suggestSeeded) {
+      suggestSeeded = true;
+      suggestFio = fiotransfer.suggest_on_downloads;
+    }
+  });
+  let savingSuggest = $state(false);
+  async function saveSuggest(on: boolean) {
+    savingSuggest = true;
+    try {
+      const res = await fetch("/api/settings/fiotransfer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ suggest_on_downloads: on }),
+      });
+      if (!res.ok) {
+        suggestFio = !on;
+        return toast(await errorDetail(res, "Could not save"), { kind: "error" });
+      }
+      toast(on ? "Download pages suggest FioTransfer" : "Download pages no longer suggest FioTransfer");
+    } finally {
+      savingSuggest = false;
+    }
+  }
+
   // --- Frame.io --------------------------------------------------------------
   let disconnecting = $state(false);
   async function disconnect() {
@@ -458,6 +487,11 @@
       </SetRow>
       <div class="flex justify-end border-t border-border px-5 py-3">
         <button type="button" class={primary} disabled={savingLanes} onclick={saveLanes}>{savingLanes ? "Saving…" : "Save names"}</button>
+      </div>
+      <div class="border-t border-border">
+        <SetRow label="Suggest on download pages">
+          <Switch label="Suggest FioTransfer on download pages" bind:checked={suggestFio} disabled={savingSuggest} onchange={saveSuggest} />
+        </SetRow>
       </div>
     {/snippet}
     {@render card("fiotransfer", "FioTransfer", "The folder names new synced links start with. Each link can still name its own; links you've saved keep theirs.", fiotransferBody)}

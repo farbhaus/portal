@@ -161,20 +161,30 @@ pub async fn update_frameio_config(State(state): State<AppState>, admin: Admin, 
 }
 
 /// `GET /api/settings/fiotransfer`: the names FioTransfer's Imports and Exports folders get when a
-/// link doesn't name its own, so one naming convention covers every link.
+/// link doesn't name its own, so one naming convention covers every link, and whether download
+/// pages suggest FioTransfer to their recipients.
 pub async fn fiotransfer_status(State(state): State<AppState>, _: Admin) -> Response {
     let names = lane_names(&state.db).await;
     Json(json!({
         "imports_folder": names.imports,
         "exports_folder": names.exports,
+        "suggest_on_downloads": crate::services::fiotransfer::suggest_enabled(&state.db).await,
         "defaults": { "imports_folder": DEFAULT_IMPORTS, "exports_folder": DEFAULT_EXPORTS },
     }))
     .into_response()
 }
 
-/// `POST /api/settings/fiotransfer` `{imports_folder, exports_folder}`: set both names. An empty or
-/// missing one goes back to its default. Links keep the names they were saved with.
+/// `POST /api/settings/fiotransfer` `{imports_folder?, exports_folder?, suggest_on_downloads?}`.
+/// With either name in the body, sets both: an empty or missing one goes back to its default.
+/// Links keep the names they were saved with. `suggest_on_downloads` (a boolean) turns the
+/// FioTransfer suggestion on download pages on or off; a body without it leaves it as it is.
 pub async fn update_fiotransfer(State(state): State<AppState>, admin: Admin, Json(body): Json<Value>) -> Response {
+    let suggest = match body.get("suggest_on_downloads") {
+        None => None,
+        Some(Value::Bool(b)) => Some(*b),
+        Some(_) => return crate::error::detail(StatusCode::UNPROCESSABLE_ENTITY, "suggest_on_downloads must be a boolean"),
+    };
+    let set_names = body.get("imports_folder").is_some() || body.get("exports_folder").is_some();
     let read = |key: &str, field: &str| -> Result<Option<String>, Response> {
         match body.get(key) {
             None | Some(Value::Null) => Ok(None),
@@ -194,17 +204,23 @@ pub async fn update_fiotransfer(State(state): State<AppState>, admin: Admin, Jso
         Err(r) => return r,
     };
     let effective = |v: &Option<String>, d: &str| v.clone().unwrap_or_else(|| d.to_string()).to_lowercase();
-    if effective(&imports, DEFAULT_IMPORTS) == effective(&exports, DEFAULT_EXPORTS) {
+    if set_names && effective(&imports, DEFAULT_IMPORTS) == effective(&exports, DEFAULT_EXPORTS) {
         return crate::error::detail(StatusCode::UNPROCESSABLE_ENTITY, "The Imports and Exports folders need different names");
     }
     let Some(id) = ensure_app_settings(&state).await else {
         return crate::error::detail(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error");
     };
     let saved = sqlx::query(
-        "UPDATE app_settings SET fiotransfer_imports_folder=$1, fiotransfer_exports_folder=$2, updated_at=now() WHERE id=$3",
+        "UPDATE app_settings SET
+            fiotransfer_imports_folder = CASE WHEN $1 THEN $2 ELSE fiotransfer_imports_folder END,
+            fiotransfer_exports_folder = CASE WHEN $1 THEN $3 ELSE fiotransfer_exports_folder END,
+            fiotransfer_suggest = COALESCE($4, fiotransfer_suggest),
+            updated_at=now() WHERE id=$5",
     )
+    .bind(set_names)
     .bind(&imports)
     .bind(&exports)
+    .bind(suggest)
     .bind(id)
     .execute(&state.db)
     .await;

@@ -86,6 +86,9 @@ pub async fn resolve_link(
         .unwrap_or(display_name);
     let fields: Value = row.get::<Option<Value>, _>("viewer_fields_required").unwrap_or_else(|| json!({}));
     let flag = |k: &str| fields.get(k).and_then(|v| v.as_bool()).unwrap_or(false);
+    let verify_email = row.get::<bool, _>("verify_email");
+    let suggest_fiotransfer = crate::services::fiotransfer::opens_download_link(verify_email, flag("name"), flag("email"))
+        && crate::services::fiotransfer::suggest_enabled(&state.db).await;
     Json(json!({
         "state": link_state_of(row.get("revoked_at"), row.get("expires_at")),
         "expires_at": row.get::<Option<DateTime<Utc>>, _>("expires_at").map(|d| crate::pyfmt::iso(&d)),
@@ -95,9 +98,10 @@ pub async fn resolve_link(
         "accent_color": brand.accent,
         "password_required": row.get::<Option<String>, _>("password_hash").is_some(),
         "viewer_fields_required": { "name": flag("name"), "email": flag("email") },
-        "verify_email": row.get::<bool, _>("verify_email"),
+        "verify_email": verify_email,
         "allow_preview": row.get::<bool, _>("allow_preview"),
         "summary": source_summary(&row.get::<Value, _>("source")),
+        "suggest_fiotransfer": suggest_fiotransfer,
     }))
     .into_response()
 }

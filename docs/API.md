@@ -76,8 +76,8 @@ client reads `GET /api/upload-links` and keeps a project folder on the user's ma
   "type": "frameio", "account_id": "…", "folder_id": "…", "turbosort": "ACME_SPOT",
   "sync": {
     "mode": "add_only",
-    "drive":   { "local": "1_DRIVE" },
-    "exports": { "local": "0_EXPORTS", "folder_id": "<the Frame.io folder Exports go up to>" }
+    "drive":   { "local": "MEDIA_IN" },
+    "exports": { "local": "EXPORTS", "folder_id": "<the Frame.io folder Exports go up to>" }
   }
 }
 ```
@@ -97,10 +97,15 @@ client reads `GET /api/upload-links` and keeps a project folder on the user's ma
   `..`. The two `local` names must differ (ignoring case).
 - **Settings → FioTransfer** sets the Imports and Exports names a lane gets when it doesn't name
   its own (`GET`/`POST /api/settings/fiotransfer`, `{imports_folder, exports_folder}`; default
-  `1_DRIVE` and `0_EXPORTS`). Links keep the names they were saved with.
+  `MEDIA_IN` and `EXPORTS`). Links keep the names they were saved with. A `POST` that sends
+  neither name leaves both as they are.
+- The same endpoint's `suggest_on_downloads` (boolean, default `true`) decides whether download
+  pages suggest FioTransfer to their recipients, with a link to its latest release. The public
+  `GET /api/public/downloads/{token}` answers `suggest_fiotransfer: true` only when it's on and
+  the link is one FioTransfer can open: not one that emails a code or asks for a name or email.
 - A synced link always has a `turbosort`. Without one, Portal names it after the job folder the
   Imports sit in: the folder above the link's folder when that is named like the Imports setting
-  (`ACME / 1_DRIVE` → `ACME`), else the first folder below the project, else the project.
+  (`ACME / MEDIA_IN` → `ACME`), else the first folder below the project, else the project.
 - The Exports folder can't be the folder Imports come down from or one inside it: FioTransfer
   brings that folder down whole, so what goes up would come straight back down.
 - On `PATCH`, a `folder` without a `sync` key keeps the stored block; `"sync": null` removes it
@@ -128,8 +133,8 @@ and which folders it keeps in step for Portal's links:
 POST /api/live-work/heartbeat
 {
   "client_id": "0f0c1c1e-…", "name": "studio-mac", "app_version": "2.1.0", "platform": "macos-aarch64",
-  "lanes": [{"link_id": "L1", "project": "ACME_SPOT", "local": "1_DRIVE", "direction": "download",
-             "folder_id": "…", "path": "/Users/you/Downloads/ACME_SPOT/1_DRIVE"}]
+  "lanes": [{"link_id": "L1", "project": "ACME_SPOT", "local": "MEDIA_IN", "direction": "download",
+             "folder_id": "…", "path": "/Users/you/Downloads/ACME_SPOT/MEDIA_IN"}]
 }
 ```
 

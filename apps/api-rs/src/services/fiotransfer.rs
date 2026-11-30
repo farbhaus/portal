@@ -7,9 +7,9 @@ use serde_json::Value;
 use sqlx::PgPool;
 
 /// The Imports folder's name when Settings leaves it unset.
-pub const DEFAULT_IMPORTS: &str = "1_DRIVE";
+pub const DEFAULT_IMPORTS: &str = "MEDIA_IN";
 /// The Exports folder's name when Settings leaves it unset.
-pub const DEFAULT_EXPORTS: &str = "0_EXPORTS";
+pub const DEFAULT_EXPORTS: &str = "EXPORTS";
 
 /// The names a link's Imports and Exports folders get on the user's machine unless it names its
 /// own.
@@ -40,6 +40,23 @@ pub async fn lane_names(db: &PgPool) -> LaneNames {
         Some((imports, exports)) => LaneNames { imports: pick(imports, DEFAULT_IMPORTS), exports: pick(exports, DEFAULT_EXPORTS) },
         None => LaneNames::default(),
     }
+}
+
+/// Whether download pages suggest FioTransfer (Settings → FioTransfer; on unless turned off).
+pub async fn suggest_enabled(db: &PgPool) -> bool {
+    sqlx::query_scalar::<_, bool>("SELECT fiotransfer_suggest FROM app_settings LIMIT 1")
+        .fetch_optional(db)
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or(true)
+}
+
+/// Whether FioTransfer can open a download link as it stands: a password it asks for, but a link
+/// that emails a code, or wants the viewer's name or email, it sends back to the browser
+/// (FioTransfer's `core/src/share/portal.rs`), so the page doesn't suggest it there.
+pub fn opens_download_link(verify_email: bool, wants_name: bool, wants_email: bool) -> bool {
+    !verify_email && !wants_name && !wants_email
 }
 
 /// One folder name on disk: a single path segment of at most 255 bytes, no separators, no `%`, no
@@ -76,7 +93,7 @@ fn segment(name: &str) -> Option<String> {
 /// named for the user's machine.
 ///
 /// - The link receives into the Imports folder itself (it's named like the Imports setting, as
-///   `ACME / 1_DRIVE` is): the folder above it.
+///   `ACME / MEDIA_IN` is): the folder above it.
 /// - Otherwise the first folder below the project (a job folder, as an unnamed link is named), or
 ///   the project itself when the link receives into its root.
 ///
@@ -121,16 +138,24 @@ mod tests {
     }
 
     #[test]
+    fn suggests_fiotransfer_only_where_it_opens_the_link() {
+        assert!(opens_download_link(false, false, false));
+        assert!(!opens_download_link(true, false, false), "a code by email needs the browser");
+        assert!(!opens_download_link(false, true, false), "a name it can't send");
+        assert!(!opens_download_link(false, false, true), "an email it sends only when signed in");
+    }
+
+    #[test]
     fn the_project_folder_is_the_job_folder_the_imports_sit_in() {
         // A project per job, receiving into its Imports folder: the project.
-        assert_eq!(default_project_folder(&at(&["ACME (root)", "1_DRIVE"]), "1_DRIVE").as_deref(), Some("ACME"));
+        assert_eq!(default_project_folder(&at(&["ACME (root)", "MEDIA_IN"]), "MEDIA_IN").as_deref(), Some("ACME"));
         // A year project holding job folders: the job, whether the link receives into the job
         // folder or into a folder inside it.
         assert_eq!(default_project_folder(&at(&["2026 (root)", "ACME_SPOT", "RUSHES"]), "RUSHES").as_deref(), Some("ACME_SPOT"));
-        assert_eq!(default_project_folder(&at(&["2026 (root)", "ACME_SPOT", "RUSHES"]), "1_DRIVE").as_deref(), Some("ACME_SPOT"));
-        assert_eq!(default_project_folder(&at(&["2026 (root)", "ACME_SPOT"]), "1_DRIVE").as_deref(), Some("ACME_SPOT"));
+        assert_eq!(default_project_folder(&at(&["2026 (root)", "ACME_SPOT", "RUSHES"]), "MEDIA_IN").as_deref(), Some("ACME_SPOT"));
+        assert_eq!(default_project_folder(&at(&["2026 (root)", "ACME_SPOT"]), "MEDIA_IN").as_deref(), Some("ACME_SPOT"));
         // Deeper, still the folder above the Imports folder.
-        assert_eq!(default_project_folder(&at(&["2026 (root)", "Client", "ACME_SPOT", "1_drive"]), "1_DRIVE").as_deref(), Some("ACME_SPOT"));
+        assert_eq!(default_project_folder(&at(&["2026 (root)", "Client", "ACME_SPOT", "media_in"]), "MEDIA_IN").as_deref(), Some("ACME_SPOT"));
     }
 
     #[test]
@@ -138,19 +163,19 @@ mod tests {
         // Frame.io's own name for a project's top folder never becomes a folder on disk.
         let mut f = at(&["root"]);
         f["project_name"] = json!("ACME");
-        assert_eq!(default_project_folder(&f, "1_DRIVE").as_deref(), Some("ACME"));
-        let mut f = at(&["root", "1_DRIVE"]);
+        assert_eq!(default_project_folder(&f, "MEDIA_IN").as_deref(), Some("ACME"));
+        let mut f = at(&["root", "MEDIA_IN"]);
         f["project_name"] = json!("ACME");
-        assert_eq!(default_project_folder(&f, "1_DRIVE").as_deref(), Some("ACME"));
-        assert_eq!(default_project_folder(&at(&["ACME (root)"]), "1_DRIVE").as_deref(), Some("ACME"));
-        assert_eq!(default_project_folder(&json!({ "project_name": "ACME" }), "1_DRIVE").as_deref(), Some("ACME"));
+        assert_eq!(default_project_folder(&f, "MEDIA_IN").as_deref(), Some("ACME"));
+        assert_eq!(default_project_folder(&at(&["ACME (root)"]), "MEDIA_IN").as_deref(), Some("ACME"));
+        assert_eq!(default_project_folder(&json!({ "project_name": "ACME" }), "MEDIA_IN").as_deref(), Some("ACME"));
     }
 
     #[test]
     fn the_project_folder_is_one_folder_name() {
-        assert_eq!(default_project_folder(&at(&["2026 (root)", "Job/7 50%"]), "1_DRIVE").as_deref(), Some("Job-7 50-"));
-        assert_eq!(default_project_folder(&at(&["2026 (root)", ".."]), "1_DRIVE"), None);
-        assert_eq!(default_project_folder(&json!({}), "1_DRIVE"), None);
+        assert_eq!(default_project_folder(&at(&["2026 (root)", "Job/7 50%"]), "MEDIA_IN").as_deref(), Some("Job-7 50-"));
+        assert_eq!(default_project_folder(&at(&["2026 (root)", ".."]), "MEDIA_IN"), None);
+        assert_eq!(default_project_folder(&json!({}), "MEDIA_IN"), None);
     }
 
     #[test]

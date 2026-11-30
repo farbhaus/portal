@@ -29,7 +29,7 @@ export type LinkSync = {
 
 /** The Imports and Exports folder names from Settings (`GET /api/settings/fiotransfer`). */
 export type LaneNames = { imports: string; exports: string };
-export const DEFAULT_LANE_NAMES: LaneNames = { imports: "1_DRIVE", exports: "0_EXPORTS" };
+export const DEFAULT_LANE_NAMES: LaneNames = { imports: "MEDIA_IN", exports: "EXPORTS" };
 
 /** A Frame.io folder name as one folder on disk: separators, `%` and control characters become `-`. */
 export function diskName(name: string): string {

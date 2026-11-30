@@ -91,8 +91,8 @@ fn turbosort_of(folder: &Value) -> Option<String> {
 /// ```json
 /// "sync": {
 ///   "mode": "add_only",
-///   "drive":   { "local": "1_DRIVE",   "folder_id": "<optional: else the link's own folder>" },
-///   "exports": { "local": "0_EXPORTS", "folder_id": "<required>" }
+///   "drive":   { "local": "MEDIA_IN", "folder_id": "<optional: else the link's own folder>" },
+///   "exports": { "local": "EXPORTS",  "folder_id": "<required>" }
 /// }
 /// ```
 ///
@@ -810,8 +810,8 @@ mod tests {
         // Her composer's payload is stored as sent.
         let raw = json!({
             "mode": "add_only",
-            "drive": { "local": "1_DRIVE", "folder_id": OTHER },
-            "exports": { "local": "0_EXPORTS", "folder_id": EXPORTS },
+            "drive": { "local": "MEDIA_IN", "folder_id": OTHER },
+            "exports": { "local": "EXPORTS", "folder_id": EXPORTS },
         });
         assert_eq!(valid(raw.clone()), Ok(Some(raw)));
         // A lane without a name gets the one from Settings; `mode` is always stored.
@@ -825,8 +825,8 @@ mod tests {
     fn a_missing_lane_is_off() {
         // Exports only: nothing comes down.
         assert_eq!(
-            valid(json!({ "exports": { "local": "0_EXPORTS", "folder_id": EXPORTS } })),
-            Ok(Some(json!({ "mode": "add_only", "exports": { "local": "0_EXPORTS", "folder_id": EXPORTS } })))
+            valid(json!({ "exports": { "local": "EXPORTS", "folder_id": EXPORTS } })),
+            Ok(Some(json!({ "mode": "add_only", "exports": { "local": "EXPORTS", "folder_id": EXPORTS } })))
         );
         // Imports only: nothing goes up.
         assert_eq!(valid(json!({ "drive": null, "exports": null, "upload": null, "download": { "local": "IN" } })),
@@ -841,7 +841,7 @@ mod tests {
     #[test]
     fn portal_2_2_spellings_are_taken_and_stored_in_this_shape() {
         // `{}` was "on": Imports, with its defaults.
-        assert_eq!(valid(json!({})), Ok(Some(json!({ "mode": "add_only", "drive": { "local": "1_DRIVE" } }))));
+        assert_eq!(valid(json!({})), Ok(Some(json!({ "mode": "add_only", "drive": { "local": "MEDIA_IN" } }))));
         // `download`/`upload` are `drive`/`exports`; `name` is handed back as the project folder.
         let got = validate_sync(
             Some(&json!({ "name": " Acme ", "download": { "local": "RUSHES" }, "upload": { "folder_id": EXPORTS, "local": "RENDER" } })),
@@ -866,7 +866,7 @@ mod tests {
     #[test]
     fn exports_need_a_folder_of_their_own() {
         assert_eq!(
-            valid(json!({ "drive": {}, "exports": { "local": "0_EXPORTS" } })),
+            valid(json!({ "drive": {}, "exports": { "local": "EXPORTS" } })),
             Err("sync.exports.folder_id is required: the Frame.io folder Exports go up to".to_string())
         );
         // Not the folder Imports come down from: the link's own, or the one Imports names.
@@ -885,15 +885,15 @@ mod tests {
 
     #[test]
     fn the_two_lanes_are_different_folders_on_disk() {
-        for exports in ["1_DRIVE", " 1_drive "] {
+        for exports in ["MEDIA_IN", " media_in "] {
             assert_eq!(
-                valid(json!({ "drive": { "local": "1_DRIVE" }, "exports": { "local": exports, "folder_id": EXPORTS } })),
+                valid(json!({ "drive": { "local": "MEDIA_IN" }, "exports": { "local": exports, "folder_id": EXPORTS } })),
                 Err("sync.drive.local and sync.exports.local must be different folders".to_string()),
                 "{exports:?}"
             );
         }
         // Alone, a lane may be called anything.
-        assert!(valid(json!({ "exports": { "local": "1_DRIVE", "folder_id": EXPORTS } })).is_ok());
+        assert!(valid(json!({ "exports": { "local": "MEDIA_IN", "folder_id": EXPORTS } })).is_ok());
     }
 
     #[test]
@@ -908,7 +908,7 @@ mod tests {
         assert_eq!(valid(json!({ "name": "a".repeat(256) })), Err("sync.name must be a single folder name".to_string()));
         assert!(valid(json!({ "name": "a".repeat(255) })).is_ok());
         // An empty name is no name: the Settings default.
-        assert_eq!(valid(json!({ "drive": { "local": "  " } })), Ok(Some(json!({ "mode": "add_only", "drive": { "local": "1_DRIVE" } }))));
+        assert_eq!(valid(json!({ "drive": { "local": "  " } })), Ok(Some(json!({ "mode": "add_only", "drive": { "local": "MEDIA_IN" } }))));
     }
 
     #[test]
@@ -919,7 +919,7 @@ mod tests {
         assert_eq!(valid(json!({ "drive": { "local": 7 } })), Err("sync.drive.local must be a string".to_string()));
         assert_eq!(valid(json!({ "mode": "mirror" })), Err("sync.mode must be one of ['add_only']".to_string()));
         assert_eq!(
-            valid(json!({ "drive": { "folder_id": "1_DRIVE" } })),
+            valid(json!({ "drive": { "folder_id": "MEDIA_IN" } })),
             Err("sync.drive.folder_id must be a Frame.io folder id".to_string())
         );
         assert_eq!(
@@ -940,7 +940,7 @@ mod tests {
     fn a_synced_link_always_has_a_project_folder() {
         let at = |path: Value| json!({ "sync": { "drive": {} }, "path": path });
         // None given: the job folder its Imports sit in.
-        let mut f = at(json!([{ "id": "r", "name": "ACME (root)" }, { "id": "d", "name": "1_DRIVE" }]));
+        let mut f = at(json!([{ "id": "r", "name": "ACME (root)" }, { "id": "d", "name": "MEDIA_IN" }]));
         ensure_project_folder(&mut f, &names()).unwrap();
         assert_eq!(f["turbosort"], json!("ACME"));
         // One given is kept.

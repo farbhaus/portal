@@ -116,7 +116,7 @@ routes / upload engine / download links
   link's own folder); `exports` is Exports (`<turbosort>/<exports.local>` goes up to the required
   `exports.folder_id`). A missing lane is off. Missing `local` names come from Settings →
   FioTransfer (`app_settings.fiotransfer_imports_folder`/`_exports_folder`, default
-  `1_DRIVE`/`0_EXPORTS`, `services/fiotransfer.rs`), so a naming convention is set once; a synced
+  `MEDIA_IN`/`EXPORTS`, `services/fiotransfer.rs`), so a naming convention is set once; a synced
   link without a `turbosort` gets the job folder its Imports sit in (`default_project_folder`).
   Validated by `validate_sync` in `routes/upload_links.rs`; the contract is in `docs/API.md`.
   Portal 2.2/2.3's `{}`/`download`/`upload`/`name` spellings are still accepted on input and
@@ -133,6 +133,9 @@ routes / upload engine / download links
   (`routes/live_work.rs`) for the admin page `/sync` (turned off: `ENABLED` in its `+page.ts`;
   a machine is online when seen in the last two minutes). Telemetry only; it moves nothing, and token heartbeats
   aren't audited (`UNAUDITED_TOKEN_WRITES` in `auth.rs`).
+- Download pages suggest FioTransfer (#114): a note under the files linking its latest release,
+  when `app_settings.fiotransfer_suggest` is on (Settings → FioTransfer) and FioTransfer can open
+  the link (`opens_download_link` in `services/fiotransfer.rs`: no emailed code, name or email).
 - Pickers (admin-only, under `/api/frameio`): list accounts/workspaces/projects/folders/files;
   cursor pagination via `links.next` → `after`, capped at `PICKER_MAX_ITEMS`.
 
