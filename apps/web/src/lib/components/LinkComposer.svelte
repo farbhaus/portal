@@ -783,11 +783,11 @@
   const shownLink = $derived(created ?? link);
 </script>
 
-<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
   <!-- ── form ── -->
   <div class="min-w-0 rounded-xl border border-border bg-surface text-[13px]">
     {#if created}
-      <div class="grid justify-items-start gap-4 px-5 py-10 sm:px-7">
+      <div class="grid grid-cols-1 justify-items-start gap-4 px-5 py-10 sm:px-7">
         <span class="grid h-10 w-10 place-items-center rounded-lg bg-success/15 text-success"><Icon name="check" size={20} /></span>
         <h2 class="text-lg font-semibold text-text">{copied ? "Link ready and copied" : "Link ready"}</h2>
         <div class="flex w-full max-w-xl items-center gap-2 rounded-lg border border-accent/40 bg-accent-soft py-1.5 pr-1.5 pl-3">
@@ -798,7 +798,7 @@
         </div>
         {#if created.kind === "upload" && (created as UploadLink).return_link}
           {@const ret = (created as UploadLink).return_link!}
-          <div class="grid w-full max-w-xl gap-1.5">
+          <div class="grid w-full max-w-xl grid-cols-1 gap-1.5">
             <span class="text-xs text-faint">Send folder link</span>
             <div class="flex items-center gap-2 rounded-lg border border-border bg-surface-2/60 py-1.5 pr-1.5 pl-3">
               <button type="button" class="min-w-0 flex-1 truncate text-left font-mono text-[13px] text-text hover:text-accent-hover" title="Copy link" onclick={() => copyWithToast(ret.public_url)}>{ret.public_url.replace(/^https?:\/\//, "")}</button>
